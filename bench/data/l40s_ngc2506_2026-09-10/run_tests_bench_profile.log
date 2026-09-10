@@ -1,0 +1,103 @@
+=== env
+2.8.0a0+5228986c39.nv25.06 3.3.0 2.4.0+3cd6870
+=== tests
+.............................                                            [100%]
+29 passed in 408.57s (0:06:48)
+TESTS_EXIT=0
+=== bench_backends
+device=NVIDIA L40S cc=(8, 9) torch=2.8.0a0+5228986c39.nv25.06
+backend     EP  M/exp   fwd ms   issue  fwd+bwd   issue  x loop    max|d|
+-------------------------------------------------------------------------
+# EP=1 localE=128 rows=32768 roofline fwd: bytes 1.88 ms, flops 1.15 ms
+loop         1    256     6.40    6.39    24.15   24.00    1.00 0.000e+00
+te           1    256     4.10    4.09    15.81   15.80    1.53 0.000e+00
+ds_triton    1    256     5.21    0.28    14.70    0.87    1.64 1.221e-04
+ours         1    256     2.46    0.17     7.69    0.66    3.14 6.866e-05
+full_torch_glue   1    256     4.66    0.44    12.38    1.15    1.95 5.817e-01
+full_fused_glue   1    256     3.50    0.54    10.58    1.45    2.28 5.817e-01
+full_fused_glue_graph   1    256        -       -    10.54    0.01
+
+# EP=4 localE=32 rows=32768 roofline fwd: bytes 0.83 ms, flops 1.15 ms
+loop         4   1024     2.78    1.70     9.16    7.97    1.00 0.000e+00
+te           4   1024     2.17    1.18     7.31    5.10    1.25 0.000e+00
+ds_triton    4   1024     3.45    0.23     9.91    1.08    0.92 7.629e-05
+ours         4   1024     1.80    0.15     5.84    0.67    1.57 6.104e-05
+full_torch_glue   4   1024     4.07    0.43    10.08    1.28    0.91 5.403e-01
+full_fused_glue   4   1024     2.77    0.48     8.36    1.33    1.10 5.403e-01
+full_fused_glue_graph   4   1024        -       -     8.25    0.01
+
+# EP=8 localE=16 rows=32768 roofline fwd: bytes 0.66 ms, flops 1.15 ms
+loop         8   2048     2.55    0.74     8.06    6.01    1.00 0.000e+00
+te           8   2048     1.98    0.66     6.67    2.72    1.21 0.000e+00
+ds_triton    8   2048     3.15    0.23     9.14    0.96    0.88 9.155e-05
+ours         8   2048     1.71    0.15     5.49    0.80    1.47 6.104e-05
+full_torch_glue   8   2048     4.00    0.54     9.87    1.26    0.82 5.645e-01
+full_fused_glue   8   2048     2.70    0.44     8.06    1.26    1.00 5.645e-01
+full_fused_glue_graph   8   2048        -       -     8.00    0.01
+
+BENCH_EXIT=0
+=== bench_kernels
+kernel                      EP      ms bytes-floor flop-floor  %roof
+fc1 fwd+swiglu ->act,h       1   1.548       1.262      0.769    82%
+fc2 fwd ->y                  1   0.860       0.680      0.385    79%
+fc2 dgrad+swiglu_bwd ->dh    1   1.100       0.854      0.385    78%
+fc2 wgrad ->dw2              1   0.889       0.680      0.385    76%
+fc1 dgrad ->dx               1   1.465       1.204      0.769    82%
+fc1 wgrad ->dw1              1   1.581       1.204      0.769    76%
+total fwd+bwd                1   7.443
+
+fc1 fwd+swiglu ->act,h       4   1.045       0.563      0.769    74%
+fc2 fwd ->y                  4   0.555       0.330      0.385    69%
+fc2 dgrad+swiglu_bwd ->dh    4   0.717       0.505      0.385    70%
+fc2 wgrad ->dw2              4   0.577       0.330      0.385    67%
+fc1 dgrad ->dx               4   1.063       0.505      0.769    72%
+fc1 wgrad ->dw1              4   1.122       0.505      0.769    69%
+total fwd+bwd                4   5.080
+
+fc1 fwd+swiglu ->act,h       8   1.076       0.447      0.769    71%
+fc2 fwd ->y                  8   0.540       0.272      0.385    71%
+fc2 dgrad+swiglu_bwd ->dh    8   0.703       0.447      0.385    64%
+fc2 wgrad ->dw2              8   0.556       0.272      0.385    69%
+fc1 dgrad ->dx               8   1.077       0.388      0.769    71%
+fc1 wgrad ->dw1              8   1.086       0.388      0.769    71%
+total fwd+bwd                8   5.039
+
+=== profile ep1
+EP=1 tokens=4096 rows=32768  total CUDA ms/step: 17.432
+      ms calls  share  kernel
+   5.148     4  29.5%  GEMM _gg_fwd_kernel
+   5.007     1  28.7%       _MoEExpertsFnBackward
+   2.484     1  14.2%       _MoEExpertsFn
+   2.342     2  13.4%  GEMM _gg_wgrad_kernel
+   0.455     2   2.6%       _gather_sum_kernel
+   0.360     1   2.1%       _scale_gather_kernel
+   0.360     1   2.1%       _UnpermuteFnBackward
+   0.323     1   1.9%       void at::native::(anonymous namespace)::indexSelectLargeIndex<c10::BFloat16, long, unsigned int, 2, 
+   0.323     1   1.9%       aten::index_select
+   0.255     1   1.5%       _PermuteFnBackward
+   0.200     1   1.1%       _UnpermuteFn
+   0.065     1   0.4%       aten::sort
+   0.048     8   0.3%       void at_cuda_detail::cub::DeviceRadixSortOnesweepKernel<at_cuda_detail::cub::detail::radix::policy_h
+   0.011    10   0.1%       Memset (Device)
+   0.007     1   0.0%       void at::native::_scatter_gather_elementwise_kernel<128, 8, at::native::_cuda_scatter_gather_interna
+   0.007     1   0.0%       aten::scatter_add_
+   0.004     1   0.0%       void at::native::index_elementwise_kernel<128, 4, at::native::gpu_index_kernel<at::native::index_put
+   0.004     1   0.0%       aten::_index_put_impl_
+   0.004     1   0.0%       void at_cuda_detail::cub::DeviceRadixSortHistogramKernel<at_cuda_detail::cub::detail::radix::policy_
+   0.003     1   0.0%       aten::cumsum
+   0.002     1   0.0%       void at::native::vectorized_elementwise_kernel<2, at::native::BUnaryFunctor<long, long, long, at::na
+   0.002     1   0.0%       aten::div
+   0.002     1   0.0%       aten::copy_
+   0.002     1   0.0%       Memcpy DtoD (Device -> Device)
+   0.002     2   0.0%       void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<int>, std::array<char*, 1u
+
+grouped GEMM kernels: 7.490 ms (43%), glue: 9.942 ms
+
+autotune picks:
+  _gg_fwd_kernel key=(768, 2048, 128, 1, 'torch.bfloat16', 'torch.bfloat16', 'torch.bfloat16', 'torch.bfloat16', 'torch.int32'): BLOCK_M: 64, BLOCK_N: 64, BLOCK_K: 128, num_warps: 4, num_ctas: 1, num_stages: 3, maxnreg: None
+  _gg_fwd_kernel key=(2048, 768, 128, 0, 'torch.bfloat16', 'torch.bfloat16', 'torch.bfloat16', 'torch.bfloat16', 'torch.int32'): BLOCK_M: 64, BLOCK_N: 64, BLOCK_K: 64, num_warps: 4, num_ctas: 1, num_stages: 4, maxnreg: None
+  _gg_fwd_kernel key=(768, 2048, 128, 2, 'torch.bfloat16', 'torch.bfloat16', 'torch.bfloat16', 'torch.bfloat16', 'torch.int32'): BLOCK_M: 64, BLOCK_N: 128, BLOCK_K: 64, num_warps: 4, num_ctas: 1, num_stages: 4, maxnreg: None
+  _gg_fwd_kernel key=(2048, 1536, 128, 0, 'torch.bfloat16', 'torch.bfloat16', 'torch.bfloat16', 'torch.bfloat16', 'torch.int32'): BLOCK_M: 128, BLOCK_N: 128, BLOCK_K: 64, num_warps: 8, num_ctas: 1, num_stages: 3, maxnreg: None
+  _gg_wgrad_kernel key=(2048, 768, 128, 'torch.bfloat16', 'torch.bfloat16', 'torch.bfloat16', 'torch.int32'): BLOCK_N: 128, BLOCK_K: 128, BLOCK_M: 32, num_warps: 4, num_ctas: 1, num_stages: 4, maxnreg: None
+  _gg_wgrad_kernel key=(1536, 2048, 128, 'torch.bfloat16', 'torch.bfloat16', 'torch.bfloat16', 'torch.int32'): BLOCK_N: 128, BLOCK_K: 128, BLOCK_M: 32, num_warps: 4, num_ctas: 1, num_stages: 4, maxnreg: None
+ALL_DONE

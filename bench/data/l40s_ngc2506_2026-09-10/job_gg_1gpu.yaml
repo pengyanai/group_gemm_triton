@@ -1,0 +1,21 @@
+# Sanitised reference job spec for reproducing the L40S benchmark numbers.
+# Replace <REGISTRY>/<IMAGE>, <DATA_PATH>, <MACHINE_TYPE> and <INIT_CMD> with your own
+# platform's equivalents before submitting.
+type: generic
+restartPolicy: Never
+image: <REGISTRY>/<IMAGE>:<TAG>
+dataPaths:
+    - <DATA_PATH>
+run:
+    command: "<INIT_CMD> && sleep infinity"
+spec:
+    Worker:
+        num: "1"
+        nodes:
+            machine-type: <MACHINE_TYPE>
+        requests:
+            cpu: "20"
+            memory: 240Gi
+            gpu: "1"
+stabilize:
+    hangSeconds: 600
