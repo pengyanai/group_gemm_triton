@@ -1,0 +1,26 @@
+kernel                      EP      ms bytes-floor flop-floor  %roof
+fc1 fwd+swiglu ->act,h       1   1.549       1.262      0.769    81%
+fc2 fwd ->y                  1   0.869       0.680      0.385    78%
+fc2 dgrad+swiglu_bwd ->dh    1   1.058       0.854      0.385    81%
+fc2 wgrad ->dw2              1   0.878       0.680      0.385    77%
+fc1 dgrad ->dx               1   1.465       1.204      0.769    82%
+fc1 wgrad ->dw1              1   1.567       1.204      0.769    77%
+total fwd+bwd                1   7.386
+
+fc1 fwd+swiglu ->act,h       4   1.178       0.563      0.769    65%
+fc2 fwd ->y                  4   0.545       0.330      0.385    71%
+fc2 dgrad+swiglu_bwd ->dh    4   0.696       0.505      0.385    73%
+fc2 wgrad ->dw2              4   0.564       0.330      0.385    68%
+fc1 dgrad ->dx               4   1.032       0.505      0.769    75%
+fc1 wgrad ->dw1              4   1.124       0.505      0.769    68%
+total fwd+bwd                4   5.138
+
+fc1 fwd+swiglu ->act,h       8   1.110       0.447      0.769    69%
+fc2 fwd ->y                  8   0.537       0.272      0.385    72%
+fc2 dgrad+swiglu_bwd ->dh    8   0.707       0.447      0.385    63%
+fc2 wgrad ->dw2              8   0.541       0.272      0.385    71%
+fc1 dgrad ->dx               8   1.009       0.388      0.769    76%
+fc1 wgrad ->dw1              8   1.077       0.388      0.769    71%
+total fwd+bwd                8   4.981
+
+BENCH_EXIT=0

@@ -4,6 +4,12 @@
     te         transformer_engine GroupedLinear (multi-stream cuBLAS on sm89)
     ds_triton  deepspeed.ops.triton_ops.group_gemm_triton + torch SwiGLU
     ours       group_gemm_triton.moe_experts (fused SwiGLU fwd + fused SwiGLU-bwd epilogue)
+    full_torch_glue / full_fused_glue
+               whole MoE block on rows/TOPK tokens: routing sort + permute + experts + weighted merge,
+               with plain-torch glue vs the fused gather-sum / scale-gather kernels (max|d| is vs the
+               expert-only loop and is meaningless for these two)
+    full_fused_glue_graph
+               same as full_fused_glue but fwd+bwd captured in one CUDA graph and replayed
 
 EP only changes the number of local experts (128 / EP) and rows per expert (256 * EP at T=4096).
 
@@ -78,6 +84,30 @@ def run_ours(x, w1, w2, splits, offs):
     return moe_experts(x, w1, w2, offs)
 
 
+class _FullBlock:
+    """Whole MoE block (routing permute + experts + weighted merge) on T tokens; rows = T * TOPK.
+
+    The x passed in by the harness is [rows, H]; we use its first T rows as the token matrix and
+    route them with a fixed random top-k so every backend sees identical work.
+    """
+
+    def __init__(self, rows, n_local, dev, fused_glue):
+        self.T = rows // TOPK
+        g = torch.Generator(device=dev).manual_seed(1)
+        logits = torch.randn(self.T, n_local, device=dev, generator=g)
+        w, idx = torch.softmax(logits, -1).topk(TOPK, dim=-1)
+        self.topk_w = (w / w.sum(-1, keepdim=True)).to(torch.bfloat16)
+        self.topk_idx = idx
+        self.fused_glue = fused_glue
+
+    def __call__(self, x, w1, w2, splits, offs):
+        from group_gemm_triton import moe_forward
+
+        y = moe_forward(x[: self.T], self.topk_idx, self.topk_w, w1, w2, fused_glue=self.fused_glue)
+        # pad back to [rows, H] so the harness's reference/grad shapes line up
+        return torch.cat([y, x[self.T :]], dim=0)
+
+
 def timeit(fn, iters, warmup):
     for _ in range(warmup):
         fn()
@@ -124,6 +154,37 @@ def bench_one(run, params, x, w1, w2, splits, offs, ref, iters, warmup):
 
 
 BACKENDS = {"loop": run_loop, "ds_triton": run_ds_triton, "ours": run_ours}
+FULL_BACKENDS = {"full_torch_glue": False, "full_fused_glue": True}
+
+
+def bench_graphed(run, params, x, w1, w2, splits, offs, iters, warmup):
+    """fwd+bwd of the whole block captured once into a CUDA graph and replayed.
+
+    Possible only because nothing in the fused path syncs with the host (offs stays on device,
+    no bincount, no .tolist()). Returns (fwd+bwd ms per replay, cpu issue ms per replay).
+    """
+    xg = x.detach().clone().requires_grad_(True)
+    for p in params:
+        p.requires_grad_(True)
+    grad_out = torch.randn_like(x)
+    side = torch.cuda.Stream()
+    side.wait_stream(torch.cuda.current_stream())
+    with torch.cuda.stream(side):
+        for _ in range(3):
+            run(xg, w1, w2, splits, offs).backward(grad_out)
+            xg.grad = None
+            for p in params:
+                p.grad = None
+    torch.cuda.current_stream().wait_stream(side)
+    g = torch.cuda.CUDAGraph()
+    with torch.cuda.graph(g):
+        run(xg, w1, w2, splits, offs).backward(grad_out)
+    ms, issue = timeit(g.replay, iters, warmup)
+    xg.grad = None
+    for p in params:
+        p.grad = None
+        p.requires_grad_(False)
+    return ms, issue
 
 
 def main():
@@ -165,6 +226,13 @@ def main():
             try:
                 if name == "te":
                     run, params = make_te(w1, w2)
+                elif name in FULL_BACKENDS:
+                    run, params = _FullBlock(rows, n_local, dev, FULL_BACKENDS[name]), [w1, w2]
+                elif name == "full_fused_glue_graph":
+                    run, params = _FullBlock(rows, n_local, dev, True), [w1, w2]
+                    fb_ms, fb_issue = bench_graphed(run, params, x, w1, w2, splits, offs, args.iters, args.warmup)
+                    print(f"{name:10s} {ep:3d} {rows // n_local:6d} {'-':>8s} {'-':>7s} {fb_ms:8.2f} {fb_issue:7.2f}")
+                    continue
                 else:
                     run, params = BACKENDS[name], [w1, w2]
                 fwd_ms, fwd_issue, fb_ms, fb_issue, max_diff = bench_one(

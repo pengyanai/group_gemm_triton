@@ -1,0 +1,25 @@
+device=NVIDIA L40S cc=(8, 9) torch=2.8.0+cu126
+backend     EP  M/exp   fwd ms   issue  fwd+bwd   issue  x loop    max|d|
+-------------------------------------------------------------------------
+# EP=1 localE=128 rows=32768 roofline fwd: bytes 1.88 ms, flops 1.15 ms
+loop         1    256     5.98    5.97    21.93   21.78    1.00 0.000e+00
+ours         1    256     2.52    0.16     8.34    0.58    2.63 6.866e-05
+full_torch_glue   1    256     4.52    0.40    12.10    1.06    1.81 5.817e-01
+full_fused_glue   1    256     3.34    0.42    10.39    1.12    2.11 5.817e-01
+full_fused_glue_graph   1    256        -       -    10.35    0.01
+
+# EP=4 localE=32 rows=32768 roofline fwd: bytes 0.83 ms, flops 1.15 ms
+loop         4   1024     2.84    1.73     9.37    8.15    1.00 0.000e+00
+ours         4   1024     1.88    0.16     6.29    0.72    1.49 6.104e-05
+full_torch_glue   4   1024     3.97    0.41     9.98    1.08    0.94 5.522e-01
+full_fused_glue   4   1024     2.71    0.42     8.33    1.16    1.12 5.522e-01
+full_fused_glue_graph   4   1024        -       -     8.26    0.01
+
+# EP=8 localE=16 rows=32768 roofline fwd: bytes 0.66 ms, flops 1.15 ms
+loop         8   2048     2.61    0.66     8.20    6.12    1.00 0.000e+00
+ours         8   2048     1.78    0.15     6.00    0.79    1.37 6.104e-05
+full_torch_glue   8   2048     3.85    0.40     9.70    1.07    0.85 5.821e-01
+full_fused_glue   8   2048     2.56    0.43     7.95    1.15    1.03 5.821e-01
+full_fused_glue_graph   8   2048        -       -     7.91    0.01
+
+BENCH_EXIT=0

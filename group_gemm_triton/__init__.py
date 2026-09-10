@@ -14,7 +14,7 @@ from .autograd import grouped_gemm, grouped_gemm_swiglu, moe_experts
 from .moe import group_offsets, moe_forward, moe_permute, moe_unpermute
 from .ops import grouped_gemm_fwd, grouped_gemm_swiglu_bwd, grouped_gemm_swiglu_fwd, grouped_wgrad
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = [
     "grouped_gemm",

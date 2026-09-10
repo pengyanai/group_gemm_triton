@@ -31,10 +31,21 @@ def _check_pair(a: torch.Tensor, w: torch.Tensor, k_dim: int) -> None:
         raise ValueError("a must be row-major along K (stride(1) == 1)")
 
 
+_INT32_MAX = 2**31 - 1
+
+
+def _check_addressable(*tensors: torch.Tensor) -> None:
+    """In-tile offsets are int32 (only the per-group base is int64); keep every operand under 2^31."""
+    for t in tensors:
+        if t.numel() > _INT32_MAX:
+            raise ValueError(f"tensor with {t.numel()} elements exceeds int32 addressing; split the batch")
+
+
 def _fwd_grid(M: int, E: int, N: int):
     def grid(meta):
-        # Every group rounds up to at most one extra tile; programs past the true total exit.
-        return (triton.cdiv(M, meta["BLOCK_M"]) + E, triton.cdiv(N, meta["BLOCK_N"]))
+        # 1D, group-major. Every group rounds up to at most one extra M tile; programs past the
+        # true total exit immediately.
+        return ((triton.cdiv(M, meta["BLOCK_M"]) + E) * triton.cdiv(N, meta["BLOCK_N"]),)
 
     return grid
 
@@ -48,14 +59,15 @@ def grouped_gemm_fwd(a: torch.Tensor, w: torch.Tensor, offs: torch.Tensor) -> to
     out = torch.empty((M, N), dtype=a.dtype, device=a.device)
     if M == 0 or N == 0:
         return out
+    _check_addressable(a, out)
     _gg_fwd_kernel[_fwd_grid(M, E, N)](
         a, w, out, out, offs,
-        M, N, K,
+        M,
         a.stride(0), a.stride(1),
         w.stride(0), w.stride(1), w.stride(2),
         out.stride(0), out.stride(1),
         0, 0,
-        E=E, E_POW2=triton.next_power_of_2(E), EPILOGUE=0, SAVE_H=False,
+        N=N, K=K, E=E, E_POW2=triton.next_power_of_2(E), EPILOGUE=0, SAVE_H=False,
     )
     return out
 
@@ -81,14 +93,15 @@ def grouped_gemm_swiglu_fwd(
     if M == 0:
         return act, h
     h_arg = h if save_h else act
+    _check_addressable(a, h_arg)
     _gg_fwd_kernel[_fwd_grid(M, E, F)](
         a, w1, act, h_arg, offs,
-        M, F, K,
+        M,
         a.stride(0), a.stride(1),
         w1.stride(0), w1.stride(1), w1.stride(2),
         act.stride(0), act.stride(1),
         h_arg.stride(0), h_arg.stride(1),
-        E=E, E_POW2=triton.next_power_of_2(E), EPILOGUE=1, SAVE_H=save_h,
+        N=F, K=K, E=E, E_POW2=triton.next_power_of_2(E), EPILOGUE=1, SAVE_H=save_h,
     )
     return act, h
 
@@ -116,14 +129,15 @@ def grouped_gemm_swiglu_bwd(
     if M == 0:
         return dh
     # Logical w for this GEMM is [E, N=F, K=H]: w[e, f, hd] = w2[e, hd, f].
+    _check_addressable(dy, dh)
     _gg_fwd_kernel[_fwd_grid(M, E, F)](
         dy, w2, dh, h, offs,
-        M, F, H,
+        M,
         dy.stride(0), dy.stride(1),
         w2.stride(0), w2.stride(2), w2.stride(1),
         dh.stride(0), dh.stride(1),
         h.stride(0), h.stride(1),
-        E=E, E_POW2=triton.next_power_of_2(E), EPILOGUE=2, SAVE_H=False,
+        N=F, K=H, E=E, E_POW2=triton.next_power_of_2(E), EPILOGUE=2, SAVE_H=False,
     )
     return dh
 
@@ -145,16 +159,18 @@ def grouped_wgrad(an: torch.Tensor, ak: torch.Tensor, offs: torch.Tensor, E: int
     if M == 0:
         return dw.zero_()
 
+    _check_addressable(an, ak)
+
     def grid(meta):
-        return (E, triton.cdiv(N, meta["BLOCK_N"]), triton.cdiv(K, meta["BLOCK_K"]))
+        # expert index slowest so one expert's rows stay L2-resident across its (n, k) tiles
+        return (triton.cdiv(K, meta["BLOCK_K"]), triton.cdiv(N, meta["BLOCK_N"]), E)
 
     _gg_wgrad_kernel[grid](
         an, ak, dw, offs,
-        N, K,
         an.stride(0), an.stride(1),
         ak.stride(0), ak.stride(1),
         dw.stride(0), dw.stride(1), dw.stride(2),
-        E=E,
+        N=N, K=K, E=E,
     )
     return dw
 
