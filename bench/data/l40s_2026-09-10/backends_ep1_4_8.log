@@ -1,0 +1,19 @@
+device=NVIDIA L40S cc=(8, 9) torch=2.8.0+cu126
+backend     EP  M/exp   fwd ms   issue  fwd+bwd   issue  x loop    max|d|
+-------------------------------------------------------------------------
+# EP=1 localE=128 rows=32768 roofline fwd: bytes 1.88 ms, flops 1.15 ms
+loop         1    256     6.19    6.18    22.84   22.68    1.00 0.000e+00
+ds_triton    1    256     5.22    0.25    14.72    0.98    1.55 1.221e-04
+ours         1    256     3.95    0.17    13.27    0.62    1.72 6.866e-05
+
+# EP=4 localE=32 rows=32768 roofline fwd: bytes 0.83 ms, flops 1.15 ms
+loop         4   1024     2.78    1.68     9.33    8.10    1.00 0.000e+00
+ds_triton    4   1024     3.46    0.28     9.91    1.03    0.94 6.104e-05
+ours         4   1024     2.47    0.18     8.55    0.67    1.09 6.104e-05
+
+# EP=8 localE=16 rows=32768 roofline fwd: bytes 0.66 ms, flops 1.15 ms
+loop         8   2048     2.62    0.71     8.21    6.13    1.00 0.000e+00
+ds_triton    8   2048     3.15    0.26     9.08    0.93    0.90 7.248e-05
+ours         8   2048     2.22    0.16     7.72    0.61    1.06 6.104e-05
+
+BENCH_EXIT=0

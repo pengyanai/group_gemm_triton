@@ -38,11 +38,13 @@ def swiglu(h):
 
 
 def run_loop(x, w1, w2, splits, offs):
-    outs, start = [], 0
-    for e, m in enumerate(splits):
-        xe = x[start : start + m]
-        start += m
-        outs.append(swiglu(xe @ w1[e].t()) @ w2[e].t())
+    # Sane per-expert loop: torch.split / unbind give one CatBackward / StackBackward each.
+    # Indexing ``w1[e]`` on the parameter (what HF's Qwen3MoeExperts does) instead creates a
+    # SelectBackward per expert that materialises a full [E, 2F, H] zero gradient every time:
+    # measured 0.9 s per layer at E=128 on L40S, two orders of magnitude above everything else.
+    outs = []
+    for xe, w1e, w2e in zip(x.split(splits), w1.unbind(0), w2.unbind(0)):
+        outs.append(swiglu(xe @ w1e.t()) @ w2e.t())
     return torch.cat(outs)
 
 
