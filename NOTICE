@@ -1,0 +1,13 @@
+group_gemm_triton
+Copyright 2026 pengyanai
+
+Licensed under the Apache License, Version 2.0.
+
+This project's kernel structure (M-grouped GEMM with device-resident group
+offsets, separate weight-gradient kernel that reduces over each group's rows)
+follows the design of DeepSpeed's deepspeed/ops/triton_ops/group_gemm_triton.py
+(Copyright (c) DeepSpeed Team, Apache-2.0) and the Triton "Group GEMM" tutorial
+(Copyright (c) 2023-2025 NVIDIA Corporation & Affiliates, MIT). The code here is
+a rewrite: tile-to-group lookup is vectorised instead of an unrolled per-group
+loop, the forward kernel carries a dual-accumulator SwiGLU epilogue, and the
+down-projection data-gradient kernel carries a fused SwiGLU backward epilogue.

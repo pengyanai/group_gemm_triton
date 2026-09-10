@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=64", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "group-gemm-triton"
+version = "0.2.0"
+description = "Single-kernel grouped GEMM + fused SwiGLU for MoE training on NVIDIA sm89 (Ada Lovelace: L40S/L40, RTX 4090/4080/4070), pure Triton."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+authors = [{ name = "pengyanai" }]
+dependencies = ["torch>=2.4", "triton>=3.0"]
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+bench = ["pandas"]
+
+[tool.setuptools.packages.find]
+include = ["group_gemm_triton*"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B"]
+ignore = ["E731", "B905"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
