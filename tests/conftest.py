@@ -12,6 +12,9 @@ def assert_close_bf16(got: torch.Tensor, ref: torch.Tensor, k: int, label: str =
     """bf16 outputs of an fp32-accumulated GEMM: tolerance scales with the reduction length."""
     got = got.float()
     ref = ref.float()
+    if ref.numel() == 0:
+        assert got.numel() == 0, f"{label}: expected empty output"
+        return
     scale = ref.abs().max().clamp_min(1e-3)
     atol = 2e-2 * scale * max(1.0, (k / 256) ** 0.5)
     err = (got - ref).abs().max()

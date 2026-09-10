@@ -37,7 +37,7 @@ def moe_forward_ref(x, topk_idx, topk_w, w1, w2) -> torch.Tensor:
     E = w1.shape[0]
     out = torch.zeros_like(x)
     for e in range(E):
-        pos, tok = torch.where(topk_idx == e)
+        tok, pos = torch.where(topk_idx == e)
         if tok.numel() == 0:
             continue
         h = swiglu_ref(x[tok] @ w1[e].t()) @ w2[e].t()
