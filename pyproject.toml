@@ -9,7 +9,7 @@ description = "Single-kernel grouped GEMM + fused SwiGLU for MoE training on NVI
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"
-authors = [{ name = "pengyanai" }]
+authors = [{ name = "YanPeng", email = "chinayanpeng@gmail.com" }]
 dependencies = ["torch>=2.4", "triton>=3.0"]
 
 [project.optional-dependencies]

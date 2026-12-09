@@ -1,5 +1,6 @@
 group_gemm_triton
-Copyright 2026 pengyanai
+Copyright 2026 YanPeng <chinayanpeng@gmail.com> @ vivo AI Infra
+GitHub: https://github.com/pengyanai/group_gemm_triton
 
 Licensed under the Apache License, Version 2.0.
 
