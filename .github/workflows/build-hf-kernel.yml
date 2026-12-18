@@ -62,7 +62,7 @@ jobs:
         run: |
           cd /tmp/kernel-build
           kernel-builder check-config .
-          kernel-builder build -L .
+          kernel-builder build-and-copy -L .
           find build -maxdepth 4 | sort
           cat build/*/metadata.json
 
