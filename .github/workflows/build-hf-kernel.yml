@@ -47,6 +47,15 @@ jobs:
           cp hub/build.toml hub/flake.nix hub/CARD.md LICENSE NOTICE /tmp/kernel-build/
           cp -R group_gemm_triton/. /tmp/kernel-build/torch-ext/group_gemm_triton/
           find /tmp/kernel-build -name '__pycache__' -exec rm -rf {} +
+          cd /tmp/kernel-build
+          git init -q
+          git config user.name "pengyanai"
+          git config user.email "217905688+pengyanai@users.noreply.github.com"
+          git add -A
+          git commit -q -m "assemble kernel from ${GITHUB_SHA}"
+          nix flake lock --accept-flake-config
+          git add flake.lock
+          git commit -q -m "lock flake inputs"
 
       - name: Validate config and build torch-noarch kernel
         run: |
