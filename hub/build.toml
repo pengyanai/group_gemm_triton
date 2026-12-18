@@ -1,0 +1,14 @@
+[general]
+name = "group-gemm-triton"
+version = 0
+edition = 6
+license = "Apache-2.0"
+upstream = "https://github.com/pengyanai/group_gemm_triton.git"
+backends = [
+    "cuda",
+]
+
+[general.hub]
+repo-id = "pengyanai/group-gemm-triton"
+
+[torch-noarch]

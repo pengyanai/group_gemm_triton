@@ -1,0 +1,73 @@
+name: build-hf-kernel
+
+on:
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: "Upload built kernel to Hugging Face Hub (requires HF_TOKEN secret)"
+        required: false
+        default: false
+        type: boolean
+      repo_id:
+        description: "Target HF Hub repo ID (defaults to hub/build.toml)"
+        required: false
+        default: "pengyanai/group-gemm-triton"
+        type: string
+  push:
+    branches: [main]
+    paths:
+      - "group_gemm_triton/**"
+      - "hub/**"
+      - ".github/workflows/build-hf-kernel.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: DeterminateSystems/nix-installer-action@v17
+        with:
+          extra-conf: |
+            extra-trusted-substituters = https://huggingface.cachix.org
+            extra-trusted-public-keys = huggingface.cachix.org-1:ynTPbLS0W8ofXd9fDjk1KvoFky9K2jhxe6r4nXAkc/o=
+
+      - name: Install kernel-builder
+        run: |
+          nix profile add --accept-flake-config github:huggingface/kernels#kernel-builder
+          kernel-builder --version
+
+      - name: Assemble kernel-builder workspace
+        run: |
+          rm -rf /tmp/kernel-build
+          mkdir -p /tmp/kernel-build/torch-ext/group_gemm_triton
+          cp hub/build.toml hub/flake.nix hub/CARD.md LICENSE NOTICE /tmp/kernel-build/
+          cp -R group_gemm_triton/. /tmp/kernel-build/torch-ext/group_gemm_triton/
+          find /tmp/kernel-build -name '__pycache__' -exec rm -rf {} +
+
+      - name: Validate config and build torch-noarch kernel
+        run: |
+          kernel-builder check-config /tmp/kernel-build
+          kernel-builder build -L /tmp/kernel-build
+          find /tmp/kernel-build/build -maxdepth 4 | sort
+          cat /tmp/kernel-build/build/*/metadata.json
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hf-kernel-group-gemm-triton
+          path: /tmp/kernel-build/build
+
+      - name: Upload to Hugging Face Hub
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.upload == true }}
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          if [ -z "$HF_TOKEN" ]; then
+            echo "HF_TOKEN secret is not set; skipping Hub upload." >&2
+            exit 1
+          fi
+          kernel-builder upload /tmp/kernel-build --repo-id "${{ inputs.repo_id }}"
