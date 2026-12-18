@@ -11,7 +11,7 @@ on:
       repo_id:
         description: "Target HF Hub repo ID (defaults to hub/build.toml)"
         required: false
-        default: "pengyanai/group-gemm-triton"
+        default: "JosephFace/group-gemm-triton"
         type: string
   push:
     branches: [main]

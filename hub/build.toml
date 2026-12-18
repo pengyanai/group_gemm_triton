@@ -9,6 +9,6 @@ backends = [
 ]
 
 [general.hub]
-repo-id = "pengyanai/group-gemm-triton"
+repo-id = "JosephFace/group-gemm-triton"
 
 [torch-noarch]
