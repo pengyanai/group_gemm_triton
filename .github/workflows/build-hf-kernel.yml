@@ -32,6 +32,7 @@ jobs:
       - uses: DeterminateSystems/nix-installer-action@v17
         with:
           extra-conf: |
+            extra-substituters = https://huggingface.cachix.org
             extra-trusted-substituters = https://huggingface.cachix.org
             extra-trusted-public-keys = huggingface.cachix.org-1:ynTPbLS0W8ofXd9fDjk1KvoFky9K2jhxe6r4nXAkc/o=
 
@@ -59,10 +60,11 @@ jobs:
 
       - name: Validate config and build torch-noarch kernel
         run: |
-          kernel-builder check-config /tmp/kernel-build
-          kernel-builder build -L /tmp/kernel-build
-          find /tmp/kernel-build/build -maxdepth 4 | sort
-          cat /tmp/kernel-build/build/*/metadata.json
+          cd /tmp/kernel-build
+          kernel-builder check-config .
+          kernel-builder build -L .
+          find build -maxdepth 4 | sort
+          cat build/*/metadata.json
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
