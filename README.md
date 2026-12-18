@@ -84,8 +84,9 @@ sm89 GPUs will differ; see [docs/HARDWARE.md](docs/HARDWARE.md).
 
 The six kernels run at 77–82 % of the L40S roofline at EP=1; the whole block (routing +
 experts + merge) is 10.6 ms with 1.4 ms of CPU issue, or 0.01 ms when replayed as a CUDA graph.
-Full tables, forward-only numbers, per-kernel roofline, the v0.1→v0.2 history and how to
-reproduce: **[docs/BENCHMARK.md](docs/BENCHMARK.md)**. Design rationale: [docs/DESIGN.md](docs/DESIGN.md).
+Canonical numbers with their scope, protocol and what is not tested: **[docs/RESULTS.md](docs/RESULTS.md)**.
+Full tables, per-kernel analysis, the v0.1→v0.2 history and how to reproduce: [docs/BENCHMARK.md](docs/BENCHMARK.md).
+Design rationale: [docs/DESIGN.md](docs/DESIGN.md).
 SM89 GPU coverage and porting notes: [docs/HARDWARE.md](docs/HARDWARE.md).
 
 ## Tests and benchmark

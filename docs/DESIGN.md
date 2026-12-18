@@ -62,7 +62,9 @@ ridge（@268T，含激活流量）：fc1 ≈ 480 行/专家，fc2 ≈ 700 行/�
 - FP8：Triton 在 sm89 的 fp8 `tl.dot` 可用性未核实；需要 FP8 请走 TE 多流路径。
 - 数值：fp32 累加，bf16 输出；dh 以 bf16 落盘再进 dgrad/wgrad，与 TE/DeepSpeed 口径一致。
 
-## 5. 实测（L40S，2026-09-10，torch 2.8.0+cu126 / triton 3.4.0）
+## 5. 实测（L40S，2026-09-10，dev 容器 torch 2.8.0+cu126 / triton 3.4.0）
+
+> 本节是 dev 容器口径的 v0.2 记录（早期版本）；对外引用的 prod 口径数字以 [RESULTS.md](RESULTS.md) 为准。
 
 | EP | rows/专家 | loop fwd+bwd | DeepSpeed Triton | ours | ours/loop |
 |---|---|---|---|---|---|

@@ -1,5 +1,9 @@
 # Benchmarks
 
+> Headline numbers, their scope and the measurement protocol are kept in one place:
+> [RESULTS.md](RESULTS.md). This file is the full record behind them (all backends, per-kernel
+> tables, v0.1→v0.2 history).
+
 All numbers are per MoE layer, per rank, in milliseconds, on **one NVIDIA L40S (sm89, 142 SMs,
 864 GB/s, 48 GB)**, at **Qwen3-30B-A3B expert shapes**: hidden 2048, expert FFN 768, 128 experts,
 top-8, **4096 tokens per rank = 32 768 token-expert rows**. "EP" only changes how many experts
